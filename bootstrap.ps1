@@ -48,11 +48,20 @@ function Set-RegistryPolicy {
     New-ItemProperty -LiteralPath $Path -Name $Name -Value $Value -PropertyType $Type -Force | Out-Null
 }
 
+function Disable-AutomaticUpdates {
+    $policies = 'HKLM:\SOFTWARE\Policies\Microsoft'
+    Set-RegistryPolicy -Path "$policies\Windows\WindowsUpdate\AU" -Name 'NoAutoUpdate' -Value 1 -Type 'DWord'
+    Set-RegistryPolicy -Path "$policies\Windows\WindowsUpdate" -Name 'ExcludeWUDriversInQualityUpdate' -Value 1 -Type 'DWord'
+    Set-RegistryPolicy -Path "$policies\WindowsStore" -Name 'AutoDownload' -Value 2 -Type 'DWord'
+    Set-RegistryPolicy -Path "$policies\EdgeUpdate" -Name 'UpdateDefault' -Value 0 -Type 'DWord'
+    Set-RegistryPolicy -Path "$policies\EdgeUpdate" -Name 'AutoUpdateCheckPeriodMinutes' -Value 0 -Type 'DWord'
+
+    Get-ScheduledTask -TaskName 'MicrosoftEdgeUpdateTaskMachine*' | Disable-ScheduledTask | Out-Null
+}
+
 function Set-EdgeDebloatPolicies {
     $edgeDebloatPolicies = @(
         @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate'; Name = 'CreateDesktopShortcutDefault'; Value = 0; Type = 'DWord' },
-        @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate'; Name = 'UpdateDefault'; Value = 0; Type = 'DWord' },
-        @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\EdgeUpdate'; Name = 'AutoUpdateCheckPeriodMinutes'; Value = 0; Type = 'DWord' },
         @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Name = 'PersonalizationReportingEnabled'; Value = 0; Type = 'DWord' },
         @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\ExtensionInstallBlocklist'; Name = '1'; Value = 'ofefcgjbeghpigppfmkologfjadafddi'; Type = 'String' },
         @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Name = 'ShowRecommendationsEnabled'; Value = 0; Type = 'DWord' },
@@ -71,7 +80,7 @@ function Set-EdgeDebloatPolicies {
         @{ Path = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'; Name = 'DefaultBrowserSettingsCampaignEnabled'; Value = 0; Type = 'DWord' }
     )
 
-    Write-Host "Applying Microsoft Edge debloat and update policies..." -ForegroundColor Cyan
+    Write-Host "Applying Microsoft Edge debloat policies..." -ForegroundColor Cyan
     foreach ($policy in $edgeDebloatPolicies) {
         Set-RegistryPolicy @policy
     }
@@ -215,6 +224,9 @@ catch {
     }
 }
 
+Set-RegistryPolicy -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Policies\Attachments' -Name 'SaveZoneInformation' -Value 1 -Type 'DWord'
+
+Disable-AutomaticUpdates
 Initialize-WinGetSettings
 Set-EdgeDebloatPolicies
 Install-AnthelionKomac
