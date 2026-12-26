@@ -144,7 +144,13 @@ function Install-AnthelionKomac {
 
     $installDirectory = Join-Path -Path $env:ProgramData -ChildPath 'ath'
     $athPath = Join-Path -Path $installDirectory -ChildPath 'ath.exe'
-    $downloadUrl = "https://github.com/unpn-org/Komac/releases/download/nightly/komac-nightly-$architecture-pc-windows-msvc.exe"
+    $releasesUrl = 'https://github.com/Infralateral/komac/releases'
+    $redirect = & curl.exe --fail --silent --show-error --head --output NUL --write-out '%{redirect_url}' "$releasesUrl/latest"
+    if ($LASTEXITCODE -ne 0 -or $redirect -notmatch '/tag/v([\d.]+)$') {
+        throw 'Failed to resolve the latest Komac release.'
+    }
+    $version = $Matches[1]
+    $downloadUrl = "$releasesUrl/download/v$version/komac-$version-$architecture-pc-windows-msvc.exe"
 
     Write-Host "Installing ath.exe ($architecture)..." -ForegroundColor Cyan
 
